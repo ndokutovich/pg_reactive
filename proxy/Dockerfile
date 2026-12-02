@@ -12,7 +12,7 @@
 # digests (same tags). Re-pin together when bumping a tag.
 
 # Stage 1: Build studio SPA
-FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS studio-builder
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS studio-builder
 WORKDIR /studio-build
 COPY studio/package.json studio/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm,id=npm-studio \
@@ -21,7 +21,7 @@ COPY studio/ .
 RUN npm run build
 
 # Stage 2: Build Docusaurus docs (mirror of proxy-go/Dockerfile's docs-builder)
-FROM node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS docs-builder
+FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS docs-builder
 ARG DOCS_BASE_URL=/docs/
 WORKDIR /docs-build
 COPY docs/site/package.json docs/site/package-lock.json ./
@@ -32,7 +32,7 @@ ENV DOCS_URL=http://localhost:8080 DOCS_BASE_URL=${DOCS_BASE_URL}
 RUN npm run build
 
 # Stage 3: Build Rust proxy
-FROM rust:1.100.0-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS builder
+FROM rust:1.100.1-bookworm@sha256:49b7b30d7c9511319995d1d5f6ad7a1859588064d6d8cb67dac487c548d71d86 AS builder
 ARG TARGETARCH
 WORKDIR /app
 COPY proxy/Cargo.toml proxy/Cargo.lock ./

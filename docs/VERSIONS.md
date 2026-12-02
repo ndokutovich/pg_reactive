@@ -18,18 +18,18 @@ table by hand: `check.mjs` fails when it drifts from the tree.
 | go | 1.26.11 | 1.26 | docker/Dockerfile.all-in-one |
 | go | 1.26.11 | 1.26 | examples/functions/hello-go/Dockerfile |
 | go | 1.26.11 | 1.26 | proxy-go/Dockerfile |
-| java | 21.0.13 | 21 | apps/polyglot/engines/spring/Dockerfile |
-| nginx | 1.31.9 | 1.31 | apps/polyglot/web/Dockerfile |
-| nginx | 1.31.9 | 1.31 | apps/shopping/Dockerfile |
-| nginx | 1.31.9 | 1.31 | examples/Dockerfile.web |
-| node | 24.22.3 | 24 | .github/workflows/ci.yml |
-| node | 24.22.3 | 24 | .github/workflows/cli-sdk-e2e.yml |
-| node | 24.22.3 | 24 | .github/workflows/release.yml |
-| node | 24.22.3 | 24 | .github/workflows/versions.yml |
-| node | 24.22.3 | 24 | apps/polyglot/engines/node/Dockerfile |
-| node | 24.22.3 | 24 | proxy-go/Dockerfile |
-| node | 24.22.3 | 24 | proxy/Dockerfile |
-| node | 24.22.3 | 24 | tests/e2e_cli_sdk/Dockerfile.builder |
+| java | 21.0.13.1 | 21 | apps/polyglot/engines/spring/Dockerfile |
+| nginx | 1.31.10 | 1.31 | apps/polyglot/web/Dockerfile |
+| nginx | 1.31.10 | 1.31 | apps/shopping/Dockerfile |
+| nginx | 1.31.10 | 1.31 | examples/Dockerfile.web |
+| node | 24.23.0 | 24 | .github/workflows/ci.yml |
+| node | 24.23.0 | 24 | .github/workflows/cli-sdk-e2e.yml |
+| node | 24.23.0 | 24 | .github/workflows/release.yml |
+| node | 24.23.0 | 24 | .github/workflows/versions.yml |
+| node | 24.23.0 | 24 | apps/polyglot/engines/node/Dockerfile |
+| node | 24.23.0 | 24 | proxy-go/Dockerfile |
+| node | 24.23.0 | 24 | proxy/Dockerfile |
+| node | 24.23.0 | 24 | tests/e2e_cli_sdk/Dockerfile.builder |
 | postgres | 16.16 | 16 | bench/Dockerfile.bench |
 | postgres | 16.16 | 16 | deploy/templates/polyglot-showcase/docker-compose.yml |
 | postgres | 16.16 | 16 | deploy/templates/shop/docker-compose.yml |
@@ -37,9 +37,9 @@ table by hand: `check.mjs` fails when it drifts from the tree.
 | postgres | 16.16 | 16 | Dockerfile.dev |
 | postgres | 16.16 | 16 | examples/Dockerfile.examples |
 | python | 3.12.16 | 3.12 | apps/polyglot/engines/fastapi/Dockerfile |
-| rust | 1.100.0 | 1.100 | .github/workflows/ci.yml |
-| rust | 1.100.0 | 1.100 | apps/polyglot/engines/rust/Dockerfile |
-| rust | 1.100.0 | 1.100 | proxy/Dockerfile |
+| rust | 1.100.1 | 1.100 | .github/workflows/ci.yml |
+| rust | 1.100.1 | 1.100 | apps/polyglot/engines/rust/Dockerfile |
+| rust | 1.100.1 | 1.100 | proxy/Dockerfile |
 <!-- versions:end -->
 
 ## How freshness is judged
