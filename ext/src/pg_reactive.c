@@ -3,6 +3,7 @@
 #include "access/relation.h"
 #include "catalog/namespace.h"
 #include "catalog/pg_class.h"
+#include "executor/spi.h"
 #include "fmgr.h"
 #include "funcapi.h"
 #include "lib/stringinfo.h"
@@ -424,6 +425,31 @@ pgr_extract_deps(const char *query_text, Oid *table_oids,
 /*
  * SQL function: pgr.subscribe(query_id text, query text, mode text DEFAULT 'delta') -> jsonb
  */
+/*
+ * Serialise subscription management.
+ *
+ * pgr.subscribe/ pgr.unsubscribe take AccessExclusiveLock on snapshot
+ * relations and on the subscribed tables. restore_subscriptions() replays
+ * every persisted subscription inside ONE transaction, so it holds the table
+ * lock from an earlier row while asking for a later row's snapshot — the
+ * reverse of the order unsubscribe takes. CI caught the result: unsubscribe
+ * held pressure_64's snapshot and waited for pressure_data, while restore
+ * held pressure_data and waited for that same snapshot.
+ *
+ * One transaction-scoped advisory lock, taken before any relation lock, gives
+ * both paths the same order. The utility hook's auto-unsubscribe is left out
+ * on purpose: it runs inside a DDL statement that already holds the table
+ * lock, so it could not take this lock first anyway.
+ */
+static void
+pgr_take_ddl_lock(void)
+{
+	SPI_connect();
+	SPI_execute("SELECT pg_advisory_xact_lock(1885827685)" /* 0x70677265 */ ,
+				false, 0);
+	SPI_finish();
+}
+
 PG_FUNCTION_INFO_V1(pgr_subscribe);
 Datum
 pgr_subscribe(PG_FUNCTION_ARGS)
@@ -441,6 +467,8 @@ pgr_subscribe(PG_FUNCTION_ARGS)
 	int			num_tables;
 	PgrEvictedInfo evicted;
 	StringInfoData buf;
+
+	pgr_take_ddl_lock();
 
 	/* Parse and validate mode parameter (default: 'delta') */
 	if (PG_NARGS() >= 3 && !PG_ARGISNULL(2))
@@ -615,6 +643,8 @@ pgr_unsubscribe(PG_FUNCTION_ARGS)
 	int			num_tables = 0;
 	char		entry_mode = 'd';
 	bool		found;
+
+	pgr_take_ddl_lock();
 
 	/* Read mode under lock before removing (entry pointer is invalid after release) */
 	{
