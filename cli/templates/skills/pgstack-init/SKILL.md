@@ -67,7 +67,13 @@ can run code as the definer. Register subscriptions through purpose-built
 wrappers — see the `pgstack-live-query` skill.
 
 **After a database restart, subscriptions must be restored.** Shared memory is
-wiped; the catalog survives. The bundled entrypoints call
-`SELECT pgr.restore_subscriptions();` on boot, but a manual `postgres` restart
-in a custom setup does not. Until it runs, subscribed queries emit nothing and
-nothing complains.
+wiped; the catalog survives, and crash recovery truncates the UNLOGGED snapshot
+tables. The bundled entrypoints call `SELECT pgr.restore_subscriptions();` on
+boot, but a manual `postgres` restart in a custom setup does not. Until it runs,
+subscribed queries emit nothing and nothing complains — REST keeps working, so
+the app looks healthy while every live screen is frozen.
+
+**Live queries are not protected by RLS.** The subscription's SQL runs in a
+`SECURITY DEFINER` trigger, so row policies do not apply to it. Scope belongs in
+the query text; `audience` decides delivery only. See
+`pgstack-auth-isolation`.

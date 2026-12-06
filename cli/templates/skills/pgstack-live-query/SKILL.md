@@ -50,6 +50,14 @@ The **audience** is a JSON predicate matched against the connection's JWT
 claims at delivery time. It scopes who receives the delta without multiplying
 subscriptions.
 
+**Audience is not row security.** The subscription's SQL runs inside a
+`SECURITY DEFINER` trigger, so RLS does not filter it: the query returns what
+it returns. The row scope has to be written into the query text (`WHERE
+user_id = %L` from `auth.uid()`), and `audience` only decides whose connection
+the result is delivered to. A query that returns three tenants' rows and is
+delivered under one tenant's audience is a leak. See the
+`pgstack-auth-isolation` skill.
+
 ## Step 2 — subscribe from the client
 
 ```ts

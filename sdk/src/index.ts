@@ -11,6 +11,17 @@ export interface Delta {
   query_id: string;
   inserted: DeltaRow[];
   deleted: DeltaRow[];
+  /**
+   * Per-query notification counter from the server. A gap between consecutive
+   * deltas means a message was missed and the local snapshot can no longer be
+   * trusted — refetch. Absent only if the server did not send it.
+   */
+  seq?: number;
+  /**
+   * Subscription generation the delta was computed under. The proxy already
+   * withholds messages from a stale generation; exposed for diagnostics.
+   */
+  gen?: number;
 }
 
 /**
@@ -25,6 +36,8 @@ export interface LiveQueryMessage {
   inserted?: DeltaRow[];
   deleted?: DeltaRow[];
   fetch?: boolean;
+  seq?: number;
+  gen?: number;
 }
 
 export interface Invalidation {
@@ -177,12 +190,17 @@ export class LiveQuery {
       return;
     }
 
-    // Delta messages are flat: {query_id, inserted, deleted}
+    // Delta messages are flat: {query_id, inserted, deleted, seq, gen}
     if (msg.inserted || msg.deleted) {
       const delta: Delta = {
         query_id: msg.query_id,
         inserted: msg.inserted ?? [],
         deleted: msg.deleted ?? [],
+        // Passed through rather than swallowed: without seq a consumer cannot
+        // detect a missed message, which is the only way to know the local
+        // snapshot went stale.
+        ...(msg.seq !== undefined ? { seq: msg.seq } : {}),
+        ...(msg.gen !== undefined ? { gen: msg.gen } : {}),
       };
       this.applyDelta(delta);
       this.emit("delta", delta);

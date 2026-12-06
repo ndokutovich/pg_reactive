@@ -113,6 +113,35 @@ describe("LiveQuery", () => {
     lq.close();
   });
 
+  // Without seq on the delta there is no way for a consumer to notice a
+  // missed message, and the documented "gap means refetch" rule becomes
+  // unimplementable.
+  it("passes seq and gen through on the delta event", async () => {
+    const lq = new LiveQuery("q1", { url: "ws://127.0.0.1:8080" });
+    const deltas: Delta[] = [];
+    lq.on((event, data) => {
+      if (event === "delta") deltas.push(data as Delta);
+    });
+
+    await new Promise((r) => setTimeout(r, 10));
+    const ws = MockWebSocket.instances[0];
+
+    ws.simulateMessage(
+      JSON.stringify({ query_id: "q1", seq: 7, gen: 12, inserted: [{ id: 1 }], deleted: [] }),
+    );
+    ws.simulateMessage(
+      JSON.stringify({ query_id: "q1", inserted: [{ id: 2 }], deleted: [] }),
+    );
+
+    expect(deltas[0].seq).toBe(7);
+    expect(deltas[0].gen).toBe(12);
+    // A delta without them stays valid — the fields are optional, not faked.
+    expect(deltas[1].seq).toBeUndefined();
+    expect(deltas[1].gen).toBeUndefined();
+
+    lq.close();
+  });
+
   it("ignores messages for other query_ids", async () => {
     const lq = new LiveQuery("q1", { url: "ws://127.0.0.1:8080" });
 
