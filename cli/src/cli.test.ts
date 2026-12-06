@@ -48,6 +48,12 @@ describe("pgstack init", () => {
     expect(existsSync(join(projectDir, "seed.sql"))).toBe(true);
     expect(existsSync(join(projectDir, "migrations"))).toBe(true);
     expect(existsSync(join(projectDir, "types"))).toBe(true);
+    // Agent-facing instructions ship with the scaffold: the privileged
+    // subscribe wrapper and the "delta never arrives" table are not
+    // discoverable from the API surface.
+    expect(existsSync(join(projectDir, "CLAUDE.md"))).toBe(true);
+    expect(existsSync(join(projectDir, ".claude", "skills", "pgstack-init", "SKILL.md"))).toBe(true);
+    expect(existsSync(join(projectDir, ".claude", "skills", "pgstack-live-query", "SKILL.md"))).toBe(true);
   });
 
   it("generates valid pgstack.config.json with correct project name", () => {

@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, join, basename, dirname } from "node:path";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 import { generateJwtSecret, generateApiKey, randomHex } from "../lib/crypto.js";
@@ -73,6 +73,21 @@ export function registerInitCommand(program) {
         await writeFile(join(projectDir, "seed.sql"), generateSeed());
         // Write public/index.html starter page
         await writeFile(join(projectDir, "public", "index.html"), generateStarterPage(projectName));
+        // Agent-facing instructions. The knowledge that makes this stack easy to
+        // use correctly — the privileged subscribe wrapper, restore after a
+        // restart, what silence means — is not guessable from the API surface.
+        await writeFile(join(projectDir, "CLAUDE.md"), generateClaudeMd(projectName));
+        const skillsSrc = resolve(__dirname, "..", "..", "templates", "skills");
+        if (existsSync(skillsSrc)) {
+            for (const skill of readdirSync(skillsSrc)) {
+                const src = join(skillsSrc, skill, "SKILL.md");
+                if (!existsSync(src))
+                    continue;
+                const dest = join(projectDir, ".claude", "skills", skill);
+                await mkdir(dest, { recursive: true });
+                await writeFile(join(dest, "SKILL.md"), readFileSync(src, "utf-8"));
+            }
+        }
         console.log(chalk.green("\nProject created successfully!\n"));
         console.log("Next steps:");
         console.log(chalk.cyan(`  cd ${name}`));
@@ -265,6 +280,35 @@ function generateSeed() {
 -- INSERT INTO products (name, price) VALUES
 --   ('Widget', 9.99),
 --   ('Gadget', 19.99);
+`;
+}
+function generateClaudeMd(projectName) {
+    return `# ${projectName}
+
+A pgStack project: PostgreSQL with the \`pg_reactive\` extension, plus one
+stateless proxy that serves REST, auth, realtime, storage and edge functions.
+
+## Start here
+
+- \`.claude/skills/pgstack-init/SKILL.md\` — commands, layout, development vs
+  production posture.
+- \`.claude/skills/pgstack-live-query/SKILL.md\` — how to add a live query, and
+  what each "the delta never arrives" symptom means.
+
+Read the live-query skill **before** touching realtime. Two things in it are
+not guessable from the API and are expensive to get wrong: \`pgr.subscribe\`
+must never be granted to an application role (it stores SQL that
+\`SECURITY DEFINER\` triggers re-execute), and subscriptions must be restored
+with \`SELECT pgr.restore_subscriptions();\` after any database restart that the
+bundled entrypoint did not perform.
+
+## Conventions
+
+- Schema changes go in \`migrations/\`, applied with \`npx pgstack migration run\`.
+- Generated types live in \`types/\` — regenerate with \`npx pgstack generate types\`.
+- \`.env\` holds generated secrets. Never commit it, never paste its values.
+- \`PGSTACK_ENV=production\` makes the proxy refuse placeholder secrets and
+  demand SMTP. A boot failure there is the validator working.
 `;
 }
 function generateStarterPage(projectName) {
