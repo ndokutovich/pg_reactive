@@ -714,6 +714,13 @@ jobs:
           docker compose exec -T db bash -c \
             'cd /ext && python3 tests/integration/test_notify_throughput.py'
 
+      # psycopg2 reports only THIS backend's side of a deadlock. The server log
+      # names both statements, which is the difference between guessing and
+      # knowing when the concurrent-unsubscribe deadlock shows up again.
+      - name: Dump the database log on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 300 db
+
   # ─── Async-recompute background worker (FR-R.12) ─────────────────────────────
   # The worker is PGC_POSTMASTER + off by default, so it can't run in the normal
   # stack or pg_regress (CLAUDE.md). Boot a one-off PostgreSQL with it enabled and
